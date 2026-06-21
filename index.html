@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pricing FFW — Plataforma de Estimativa Comercial</title>
+<style>
+  :root{
+    --ink:#0B1F33; --steel:#16324F; --steel-2:#22455f;
+    --paper:#F7F5EF; --signal:#E8A33D; --signal-deep:#c9851f;
+    --sell:#1F7A6B; --sell-soft:#e7f1ee;
+    --line:#d8dde3; --line-soft:#eceef1; --muted:#5c6b7a;
+    --bg:#eef1f4; --white:#ffffff; --danger:#b23a2e;
+    --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:var(--font-sans);color:var(--ink);background:var(--bg);line-height:1.45;-webkit-font-smoothing:antialiased}
+
+  /* ===== App shell ===== */
+  .app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+  @media(max-width:860px){ .app{grid-template-columns:1fr} .side{position:fixed;z-index:50;left:0;top:0;bottom:0;width:230px;transform:translateX(-100%);transition:.2s} .side.open{transform:none} .menubtn{display:inline-flex !important} }
+
+  .side{background:var(--ink);color:#cdd9e5;display:flex;flex-direction:column;border-right:3px solid var(--signal)}
+  .side .logo{display:flex;align-items:center;gap:12px;padding:18px 18px 16px;border-bottom:1px solid #1c3346}
+  .side .mark{width:38px;height:38px;border:2px solid var(--signal);display:grid;place-items:center;font-family:var(--font-mono);font-weight:700;color:var(--signal)}
+  .side .logo h1{font-size:14px;margin:0;letter-spacing:.14em;text-transform:uppercase;color:#fff}
+  .side .logo .sub{font-size:9.5px;color:#7d93a8;letter-spacing:.16em;text-transform:uppercase}
+  nav{flex:1;padding:10px 0;overflow:auto}
+  nav button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:#aebecd;font-family:var(--font-sans);font-size:13px;text-align:left;padding:10px 18px;cursor:pointer;letter-spacing:.02em}
+  nav button .n{font-family:var(--font-mono);font-size:11px;width:18px;color:#5f768a}
+  nav button:hover{background:#13283a;color:#fff}
+  nav button.active{background:#13283a;color:#fff;box-shadow:inset 3px 0 0 var(--signal)}
+  .side .mini{border-top:1px solid #1c3346;padding:14px 18px}
+  .side .mini .k{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#7d93a8}
+  .side .mini .buy{font-family:var(--font-mono);font-size:14px;color:#cdd9e5}
+  .side .mini .sell{font-family:var(--font-mono);font-size:20px;font-weight:700;color:#fff}
+  .side .mini .sell small{color:var(--signal);font-size:12px}
+
+  .main{min-width:0}
+  .topbar{background:#fff;border-bottom:1px solid var(--line);padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:30}
+  .topbar h2{margin:0;font-size:15px;letter-spacing:.1em;text-transform:uppercase}
+  .menubtn{display:none;align-items:center;border:1px solid var(--line);background:#fff;border-radius:2px;padding:7px 10px;cursor:pointer;font-size:14px}
+  .badge{font-family:var(--font-mono);font-size:10.5px;color:var(--ink);background:var(--signal);padding:5px 9px;letter-spacing:.04em;font-weight:600}
+  .content{padding:22px}
+
+  /* ===== cards / forms (shared) ===== */
+  .card{background:#fff;border:1px solid var(--line);border-radius:2px;margin-bottom:18px}
+  .card-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:#fbfcfd}
+  .card-h h3{margin:0;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+  .card-b{padding:16px}
+  .eyebrow{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 8px}
+  label.fld{display:block;margin-bottom:12px}
+  label.fld>span{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;font-weight:600}
+  input,select{width:100%;font-family:var(--font-sans);font-size:14px;color:var(--ink);border:1px solid var(--line);border-radius:2px;padding:8px 10px;background:#fff}
+  input:focus,select:focus{outline:2px solid var(--steel);outline-offset:-1px;border-color:var(--steel)}
+  input[type=number]{font-family:var(--font-mono)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  .row4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  @media(max-width:680px){ .row3,.row4{grid-template-columns:1fr 1fr} }
+  .seg{display:inline-flex;border:1px solid var(--steel);border-radius:2px;overflow:hidden;flex-wrap:wrap}
+  .seg button{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:9px 13px;border:0;background:#fff;color:var(--steel);cursor:pointer}
+  .seg button[aria-pressed="true"]{background:var(--steel);color:#fff}
+  .seg.amber button[aria-pressed="true"]{background:var(--signal);color:var(--ink)}
+  .money{display:grid;grid-template-columns:1fr 86px;gap:8px;align-items:end}
+  .money .cur{padding:8px 6px;font-family:var(--font-mono);font-size:13px}
+  .computed{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 6px}
+  .pill{flex:1;min-width:120px;background:#f4f7fa;border:1px solid var(--line-soft);border-left:3px solid var(--steel);padding:9px 12px;border-radius:2px}
+  .pill .k{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .pill .v{font-family:var(--font-mono);font-size:18px;font-weight:600;margin-top:2px}
+  .pill.hl{border-left-color:var(--signal);background:#fff8ec}
+  .group-label{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--signal-deep);font-weight:700;margin:18px 0 8px;display:flex;align-items:center;gap:8px}
+  .group-label::after{content:"";flex:1;height:1px;background:var(--line-soft)}
+  .note{font-size:11.5px;color:var(--muted);margin-top:4px}
+  .hr{height:1px;background:var(--line-soft);margin:14px 0}
+  .toggle-line{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
+  .toggle-line input{width:auto}
+  .hide{display:none !important}
+  .btn{display:inline-flex;align-items:center;gap:8px;justify-content:center;background:var(--signal);color:var(--ink);border:0;padding:10px 16px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:12px;border-radius:2px;cursor:pointer}
+  .btn:hover{background:var(--signal-deep)}
+  .btn.ghost{background:#fff;border:1px solid var(--steel);color:var(--steel)}
+  .btn.ghost:hover{background:#f1f5f8}
+  .btn.sm{padding:7px 11px;font-size:11px}
+
+  /* incoterm scope */
+  .scope{border:1px solid var(--line);border-radius:2px;overflow:hidden;margin-top:6px}
+  .scope table{width:100%;border-collapse:collapse;font-size:12px}
+  .scope th,.scope td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line-soft)}
+  .scope th{background:#fbfcfd;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .tag{font-family:var(--font-mono);font-size:11px;padding:2px 7px;border-radius:2px;font-weight:600}
+  .tag.cli{background:var(--sell-soft);color:var(--sell)} .tag.out{background:#f0f2f4;color:#90a0ad}
+  .scope-note{font-size:12.5px;color:var(--steel);padding:10px 12px;background:#fff8ec;border-top:1px solid var(--signal)}
+
+  /* fx */
+  .fx table{width:100%;border-collapse:collapse;font-size:13px}
+  .fx td,.fx th{padding:6px 8px;border-bottom:1px solid var(--line-soft);text-align:left}
+  .fx th{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .fx input{padding:5px 7px;text-align:right;font-family:var(--font-mono);max-width:130px}
+  .fx .ccy{font-family:var(--font-mono);font-weight:600}
+
+  /* data tables (tariffs / history) */
+  .dt{width:100%;border-collapse:collapse;font-size:12px}
+  .dt th,.dt td{padding:7px 8px;border-bottom:1px solid var(--line-soft);text-align:left;white-space:nowrap}
+  .dt th{background:#fbfcfd;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);position:sticky;top:0}
+  .dt td input,.dt td select{padding:4px 6px;font-size:12px}
+  .dt .num{font-family:var(--font-mono);text-align:right}
+  .scrollx{overflow-x:auto;border:1px solid var(--line);border-radius:2px}
+  .rowdel{color:var(--danger);cursor:pointer;font-weight:700;background:none;border:0;font-size:14px}
+
+  /* results */
+  .res-head{background:var(--ink);color:#eaf0f6;padding:16px;border-radius:2px 2px 0 0}
+  .res-head .eyebrow{color:#8fa6bb;margin-bottom:2px}
+  .res-head .big{font-family:var(--font-mono);font-size:30px;font-weight:700;letter-spacing:-.5px;color:#fff}
+  .res-head .big small{font-size:14px;color:var(--signal);font-weight:600}
+  .res-head .alt{font-family:var(--font-mono);font-size:14px;color:#9fb3c6;margin-top:2px}
+  .res-body{background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 2px 2px;padding:14px 16px}
+  .lineitem{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-bottom:1px dashed var(--line-soft)}
+  .lineitem .lbl{color:var(--steel)} .lineitem .amt{font-family:var(--font-mono);font-weight:600}
+  .lineitem.tot{border-bottom:0;border-top:2px solid var(--ink);margin-top:6px;padding-top:9px}
+  .lineitem.tot .lbl{font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
+  .marginbox{margin-top:14px;background:var(--sell-soft);border:1px solid #cfe4de;border-radius:2px;padding:10px 12px}
+  .marginbox .row{display:flex;justify-content:space-between;font-size:13px;padding:2px 0}
+  .marginbox .row .v{font-family:var(--font-mono);font-weight:700;color:var(--sell)}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+  @media(max-width:680px){.kpis{grid-template-columns:1fr 1fr}}
+  .kpi{background:#f4f7fa;border:1px solid var(--line-soft);padding:8px;border-radius:2px;text-align:center}
+  .kpi .k{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .kpi .v{font-family:var(--font-mono);font-size:15px;font-weight:600;margin-top:2px}
+  .warn{background:#fdecea;border:1px solid #f1c9c2;color:var(--danger);font-size:12px;padding:8px 10px;border-radius:2px;margin-top:10px}
+
+  /* dashboard */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  @media(max-width:680px){.stats{grid-template-columns:1fr 1fr}}
+  .stat{background:#fff;border:1px solid var(--line);border-left:3px solid var(--signal);padding:14px;border-radius:2px}
+  .stat .k{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .stat .v{font-family:var(--font-mono);font-size:26px;font-weight:700;margin-top:4px}
+  .bar{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:12px}
+  .bar .lab{width:120px;color:var(--steel)}
+  .bar .track{flex:1;background:#eef1f4;height:16px;border-radius:2px;overflow:hidden}
+  .bar .fillb{height:100%;background:var(--steel)}
+  .bar .val{font-family:var(--font-mono);width:80px;text-align:right}
+  .empty{text-align:center;color:var(--muted);padding:30px;font-size:13px}
+
+  .pgrid{display:grid;grid-template-columns:1fr 380px;gap:20px;align-items:start}
+  @media(max-width:980px){.pgrid{grid-template-columns:1fr}}
+  .sticky{position:sticky;top:74px}
+
+  @media print{ body{background:#fff} .app{display:block} .side,.topbar,.noprint{display:none !important} .content{padding:0} .proposal{display:block !important} .main *{visibility:hidden} .proposal,.proposal *{visibility:visible} .proposal{position:absolute;left:0;top:0;width:100%} }
+  .proposal{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="side" id="side">
+    <div class="logo"><div class="mark">FF</div><div><h1>Pricing FFW</h1><div class="sub">Buy → Sell · Plataforma</div></div></div>
+    <nav id="nav">
+      <button data-tab="dashboard" class="active"><span class="n">01</span>Dashboard</button>
+      <button data-tab="operacao"><span class="n">02</span>Operação & Rota</button>
+      <button data-tab="cambio"><span class="n">03</span>Câmbio</button>
+      <button data-tab="tarifas"><span class="n">04</span>Banco de Tarifas</button>
+      <button data-tab="calculo"><span class="n">05</span>Cálculo</button>
+      <button data-tab="margem"><span class="n">06</span>Margem Comercial</button>
+      <button data-tab="resultado"><span class="n">07</span>Resultado / Proposta</button>
+      <button data-tab="historico"><span class="n">08</span>Histórico</button>
+    </nav>
+    <div class="mini">
+      <div class="k">Estimativa atual</div>
+      <div class="buy" id="mini_buy">Buy USD 0</div>
+      <div class="sell" id="mini_sell">USD 0 <small>sell</small></div>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <div class="main">
+    <div class="topbar noprint">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="menubtn" id="menubtn">☰</button>
+        <h2 id="pageTitle">Dashboard</h2>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px">
+        <span id="connStatus" style="font-size:11px;font-weight:600">●</span>
+        <span class="badge">ESTIMATIVA — NÃO É COTAÇÃO OFICIAL</span>
+      </div>
+    </div>
+    <div class="content">
+
+    <!-- ====== DASHBOARD ====== -->
+    <section id="tab-dashboard">
+      <div class="stats" id="dashStats"></div>
+      <div class="card" style="margin-top:18px"><div class="card-h"><h3>Cotações por modal</h3></div><div class="card-b" id="dashByModal"></div></div>
+      <div class="card"><div class="card-h"><h3>Últimas cotações</h3></div><div class="card-b" id="dashRecent"></div></div>
+    </section>
+
+    <!-- ====== OPERAÇÃO ====== -->
+    <section id="tab-operacao" class="hide">
+      <div class="card"><div class="card-h"><h3>Tipo de operação & Modal</h3></div><div class="card-b">
+        <p class="eyebrow">Operação</p>
+        <div class="seg" id="opSeg"><button data-op="IMP" aria-pressed="true">Importação</button><button data-op="EXP" aria-pressed="false">Exportação</button></div>
+        <p class="eyebrow" style="margin-top:16px">Modal principal</p>
+        <div class="seg amber" id="modalSeg">
+          <button data-modal="AIR" aria-pressed="true">Aéreo</button>
+          <button data-modal="FCL" aria-pressed="false">Marítimo FCL</button>
+          <button data-modal="LCL" aria-pressed="false">Marítimo LCL</button>
+          <button data-modal="ROAD" aria-pressed="false">Rodoviário</button>
+        </div>
+        <div class="toggle-line" style="margin-top:14px"><input type="checkbox" id="roadLeg"><label for="roadLeg" style="font-size:13px;cursor:pointer">Incluir transporte rodoviário complementar (multimodal)</label></div>
+      </div></div>
+
+      <div class="card"><div class="card-h"><h3>Informações da operação</h3></div><div class="card-b">
+        <div class="row2">
+          <label class="fld"><span>Cliente</span><input id="f_cliente" placeholder="ACME Importadora"></label>
+          <label class="fld"><span>Produto</span><input id="f_produto" placeholder="Peças automotivas"></label>
+        </div>
+        <div class="row3">
+          <label class="fld"><span>País origem</span><input id="f_paisO" placeholder="China"></label>
+          <label class="fld"><span>Cidade origem</span><input id="f_cidO" placeholder="Shanghai"></label>
+          <label class="fld"><span>Porto / Aeroporto origem</span><input id="f_locO" placeholder="CNSHA / PVG"></label>
+        </div>
+        <div class="row3">
+          <label class="fld"><span>País destino</span><input id="f_paisD" placeholder="Brasil"></label>
+          <label class="fld"><span>Cidade destino</span><input id="f_cidD" placeholder="Santos"></label>
+          <label class="fld"><span>Porto / Aeroporto destino</span><input id="f_locD" placeholder="BRSSZ / GRU"></label>
+        </div>
+        <label class="fld"><span>Incoterm 2020</span><select id="f_incoterm">
+          <option value="EXW">EXW — Ex Works</option><option value="FCA">FCA — Free Carrier</option>
+          <option value="FOB" selected>FOB — Free on Board</option><option value="CFR">CFR — Cost and Freight</option>
+          <option value="CIF">CIF — Cost, Insurance and Freight</option><option value="DAP">DAP — Delivered at Place</option>
+          <option value="DDP">DDP — Delivered Duty Paid</option>
+        </select></label>
+        <p class="eyebrow" style="margin-top:6px">Responsabilidade de custo (Incoterm × operação)</p>
+        <div class="scope"><table><thead><tr><th>Perna de custo</th><th>Responsável</th><th>Escopo do seu cliente?</th></tr></thead><tbody id="scopeBody"></tbody></table><div class="scope-note" id="scopeNote"></div></div>
+      </div></div>
+
+      <div class="card"><div class="card-h"><h3>Classificação da carga</h3></div><div class="card-b">
+        <p class="eyebrow">Tipo de carga</p>
+        <div class="seg" id="cargoSeg">
+          <button data-cargo="GERAL" aria-pressed="true">Carga geral</button>
+          <button data-cargo="DG" aria-pressed="false">Perigosa (DG)</button>
+          <button data-cargo="OVER" aria-pressed="false">Oversized</button>
+          <button data-cargo="REEFER" aria-pressed="false">Temp. controlada</button>
+        </div>
+        <div id="dgBox" class="hide">
+          <div class="group-label">Carga perigosa</div>
+          <div class="row3">
+            <label class="fld"><span>Classe IMO/IATA</span><input id="dg_classe" placeholder="3"></label>
+            <label class="fld"><span>Nº ONU</span><input id="dg_onu" placeholder="1263"></label>
+            <label class="fld"><span>Grupo embalagem</span><input id="dg_grupo" placeholder="II"></label>
+          </div>
+          <div class="row2">
+            <label class="fld"><span>DG fee (fixo)</span><div class="money"><input id="dg_fee" type="number" min="0" value="150"><select class="cur" data-cur="dg_fee"></select></div></label>
+            <label class="fld"><span>Adicional sobre frete (%)</span><input id="dg_pct" type="number" min="0" value="25"></label>
+          </div>
+        </div>
+        <div id="overBox" class="hide">
+          <div class="group-label">Carga oversized</div>
+          <div class="row2">
+            <label class="fld"><span>Equipamento especial</span><select id="ov_equip"><option>Flat Rack</option><option>Open Top</option><option>Break bulk</option></select></label>
+            <label class="fld"><span>Içamento / movimentação</span><div class="money"><input id="ov_ica" type="number" min="0" value="800"><select class="cur" data-cur="ov_ica"></select></div></label>
+          </div>
+          <label class="fld"><span>Adicional sobre frete (%)</span><input id="ov_pct" type="number" min="0" value="30"></label>
+        </div>
+        <div id="reeferBox" class="hide">
+          <div class="group-label">Temperatura controlada</div>
+          <label class="fld"><span>Adicional reefer sobre frete (%)</span><input id="rf_pct" type="number" min="0" value="20"></label>
+        </div>
+      </div></div>
+    </section>
+
+    <!-- ====== CÂMBIO ====== -->
+    <section id="tab-cambio" class="hide">
+      <div class="card fx"><div class="card-h"><h3>Cotações de moeda</h3></div><div class="card-b">
+        <p class="note" style="margin-top:0">Valores de referência — edite com o câmbio do dia ou a taxa negociada. Todos os custos convertem para BRL e USD.</p>
+        <table><thead><tr><th>Moeda</th><th style="text-align:right">1 un. = R$</th><th style="text-align:right">≈ USD</th></tr></thead><tbody id="fxBody"></tbody></table>
+        <p class="note" id="fxStamp"></p>
+      </div></div>
+    </section>
+
+    <!-- ====== BANCO DE TARIFAS ====== -->
+    <section id="tab-tarifas" class="hide">
+      <div class="card"><div class="card-h"><h3>Banco de tarifas</h3></div><div class="card-b">
+        <p class="note" style="margin-top:0">Mantenha aqui as tarifas com moeda, vigência e fornecedor. No Cálculo, use “Carregar do banco” para preencher automaticamente. Os dados ficam salvos neste navegador.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px">
+          <button class="btn sm" onclick="seedExamples()">Carregar tarifas de exemplo</button>
+          <button class="btn sm ghost" onclick="exportData('tariffs')">Exportar tarifas</button>
+          <label class="btn sm ghost" style="cursor:pointer">Importar tarifas<input type="file" accept="application/json" style="display:none" onchange="importData('tariffs',this)"></label>
+        </div>
+
+        <div class="group-label">Aéreo <button class="btn sm" style="margin-left:auto" onclick="addTariff('air')">+ Linha</button></div>
+        <div class="scrollx"><table class="dt" id="tbAir"></table></div>
+
+        <div class="group-label">Marítimo (FCL/LCL) <button class="btn sm" style="margin-left:auto" onclick="addTariff('sea')">+ Linha</button></div>
+        <div class="scrollx"><table class="dt" id="tbSea"></table></div>
+
+        <div class="group-label">Rodoviário <button class="btn sm" style="margin-left:auto" onclick="addTariff('road')">+ Linha</button></div>
+        <div class="scrollx"><table class="dt" id="tbRoad"></table></div>
+      </div></div>
+    </section>
+
+    <!-- ====== CÁLCULO ====== -->
+    <section id="tab-calculo" class="hide">
+      <!-- AÉREO -->
+      <div class="card" id="calcAir"><div class="card-h"><h3>Cálculo Aéreo</h3>
+        <select id="loadAir" style="margin-left:auto;max-width:240px" onchange="loadTariffInto('air')"><option value="">Carregar do banco…</option></select></div><div class="card-b">
+        <div class="row4">
+          <label class="fld"><span>Peso bruto (kg)</span><input id="a_peso" type="number" min="0" step="0.1" value="320"></label>
+          <label class="fld"><span>Qtd. volumes</span><input id="a_qtd" type="number" min="1" value="4"></label>
+          <label class="fld"><span>Fator cubagem</span><input id="a_fator" type="number" min="1" value="6000"></label>
+          <label class="fld"><span>&nbsp;</span><div class="pill hl"><div class="k">Tarifável <span id="a_faixa" style="color:var(--signal-deep)"></span></div><div class="v" id="a_tarif">—</div></div></label>
+        </div>
+        <p class="eyebrow">Dimensões por volume (cm)</p>
+        <div class="row3">
+          <label class="fld"><span>Comprimento</span><input id="a_c" type="number" min="0" value="120"></label>
+          <label class="fld"><span>Largura</span><input id="a_l" type="number" min="0" value="80"></label>
+          <label class="fld"><span>Altura</span><input id="a_h" type="number" min="0" value="90"></label>
+        </div>
+        <div class="computed">
+          <div class="pill"><div class="k">Peso real</div><div class="v" id="a_real">—</div></div>
+          <div class="pill"><div class="k">Peso cubado</div><div class="v" id="a_cub">—</div></div>
+        </div>
+        <div class="group-label">Frete aéreo</div>
+        <div class="row2">
+          <label class="fld"><span>Tarifa aérea (por kg)</span><div class="money"><input id="a_rate" type="number" min="0" step="0.01" value="3.20"><select class="cur" data-cur="a_rate"></select></div></label>
+          <label class="fld"><span>Minimum charge</span><div class="money"><input id="a_min" type="number" min="0" value="180"><select class="cur" data-cur="a_min"></select></div></label>
+        </div>
+        <div class="row2">
+          <label class="fld"><span>Fuel surcharge (por kg)</span><div class="money"><input id="a_fsc" type="number" min="0" step="0.01" value="0.85"><select class="cur" data-cur="a_fsc"></select></div></label>
+          <label class="fld"><span>Security fee (por kg)</span><div class="money"><input id="a_sec" type="number" min="0" step="0.01" value="0.18"><select class="cur" data-cur="a_sec"></select></div></label>
+        </div>
+        <div class="group-label">Taxas & serviços</div>
+        <div class="row2">
+          <label class="fld"><span>Handling origem</span><div class="money"><input id="a_ho" type="number" min="0" value="60"><select class="cur" data-cur="a_ho"></select></div></label>
+          <label class="fld"><span>Handling destino</span><div class="money"><input id="a_hd" type="number" min="0" value="120"><select class="cur" data-cur="a_hd"></select></div></label>
+        </div>
+        <div class="row2">
+          <label class="fld"><span>Terminal fee</span><div class="money"><input id="a_term" type="number" min="0" value="90"><select class="cur" data-cur="a_term"></select></div></label>
+          <label class="fld"><span>AWB fee</span><div class="money"><input id="a_awb" type="number" min="0" value="45"><select class="cur" data-cur="a_awb"></select></div></label>
+        </div>
+        <div class="row2">
+          <label class="fld"><span>Taxas aeroportuárias</span><div class="money"><input id="a_apt" type="number" min="0" value="0"><select class="cur" data-cur="a_apt"></select></div></label>
+          <label class="fld"><span>Despachante</span><div class="money"><input id="a_desp" type="number" min="0" value="350"><select class="cur" data-cur="a_desp"></select></div></label>
+        </div>
+      </div></div>
+
+      <!-- MARÍTIMO FCL -->
+      <div class="card hide" id="calcFCL"><div class="card-h"><h3>Cálculo Marítimo FCL</h3>
+        <select id="loadFcl" style="margin-left:auto;max-width:240px" onchange="loadTariffInto('fcl')"><option value="">Carregar do banco…</option></select></div><div class="card-b">
+        <div class="row3">
+          <label class="fld"><span>Tipo de container</span><select id="s_tipo"><option>Dry 20'</option><option selected>Dry 40'</option><option>High Cube 40'</option><option>Open Top</option><option>Flat Rack</option><option>Reefer</option><option>Tank Container</option></select></label>
+          <label class="fld"><span>Quantidade</span><input id="s_qtd" type="number" min="1" value="1"></label>
+          <label class="fld"><span>Cubagem total (m³)</span><input id="s_cbm" type="number" min="0" step="0.1" value="58"></label>
+        </div>
+        <label class="fld"><span>Peso bruto total (kg)</span><input id="s_peso" type="number" min="0" value="12000"></label>
+        <div class="group-label">Frete marítimo</div>
+        <div class="row2">
+          <label class="fld"><span>Ocean freight (por container)</span><div class="money"><input id="s_ocean" type="number" min="0" value="2400"><select class="cur" data-cur="s_ocean"></select></div></label>
+          <label class="fld"><span>BAF (total)</span><div class="money"><input id="s_baf" type="number" min="0" value="320"><select class="cur" data-cur="s_baf"></select></div></label>
+        </div>
+        <label class="fld"><span>CAF (total)</span><div class="money"><input id="s_caf" type="number" min="0" value="0"><select class="cur" data-cur="s_caf"></select></div></label>
+        <div class="group-label">Taxas portuárias</div>
+        <div class="row2">
+          <label class="fld"><span>THC origem</span><div class="money"><input id="s_thco" type="number" min="0" value="180"><select class="cur" data-cur="s_thco"></select></div></label>
+          <label class="fld"><span>THC destino</span><div class="money"><input id="s_thcd" type="number" min="0" value="850"><select class="cur" data-cur="s_thcd"></select></div></label>
+        </div>
+        <div class="row2">
+          <label class="fld"><span>ISPS / Security</span><div class="money"><input id="s_isps" type="number" min="0" value="35"><select class="cur" data-cur="s_isps"></select></div></label>
+          <label class="fld"><span>Documentation fee</span><div class="money"><input id="s_doc" type="number" min="0" value="120"><select class="cur" data-cur="s_doc"></select></div></label>
+        </div>
+        <label class="fld"><span>Seal fee</span><div class="money"><input id="s_seal" type="number" min="0" value="15"><select class="cur" data-cur="s_seal"></select></div></label>
+        <div class="group-label">Demurrage & Detention (estimado)</div>
+        <div class="row3">
+          <label class="fld"><span>Dias de uso</span><input id="s_dias" type="number" min="0" value="0"></label>
+          <label class="fld"><span>Free time (dias)</span><input id="s_free" type="number" min="0" value="7"></label>
+          <label class="fld"><span>Taxa por dia</span><div class="money"><input id="s_diaria" type="number" min="0" value="120"><select class="cur" data-cur="s_diaria"></select></div></label>
+        </div>
+        <div class="group-label">Serviços opcionais</div>
+        <div class="row2">
+          <label class="fld"><span>Armazenagem</span><div class="money"><input id="s_arm" type="number" min="0" value="0"><select class="cur" data-cur="s_arm"></select></div></label>
+          <label class="fld"><span>Transporte ao terminal</span><div class="money"><input id="s_termp" type="number" min="0" value="0"><select class="cur" data-cur="s_termp"></select></div></label>
+        </div>
+        <label class="fld"><span>Inspeção / Vistoria</span><div class="money"><input id="s_insp" type="number" min="0" value="0"><select class="cur" data-cur="s_insp"></select></div></label>
+      </div></div>
+
+      <!-- MARÍTIMO LCL -->
+      <div class="card hide" id="calcLCL"><div class="card-h"><h3>Cálculo Marítimo LCL</h3>
+        <select id="loadLcl" style="margin-left:auto;max-width:240px" onchange="loadTariffInto('lcl')"><option value="">Carregar do banco…</option></select></div><div class="card-b">
+        <div class="row3">
+          <label class="fld"><span>Peso bruto total (kg)</span><input id="l_peso" type="number" min="0" value="2200"></label>
+          <label class="fld"><span>Cubagem total (m³)</span><input id="l_cbm" type="number" min="0" step="0.01" value="3.5"></label>
+          <label class="fld"><span>&nbsp;</span><div class="pill hl"><div class="k">W/M (revenue ton)</div><div class="v" id="l_wm">—</div></div></label>
+        </div>
+        <p class="note">W/M = maior entre peso (ton) e cubagem (m³). Regra 1.000 kg = 1 m³.</p>
+        <div class="group-label">Frete LCL</div>
+        <div class="row2">
+          <label class="fld"><span>Frete por W/M</span><div class="money"><input id="l_rate" type="number" min="0" value="55"><select class="cur" data-cur="l_rate"></select></div></label>
+          <label class="fld"><span>Frete mínimo</span><div class="money"><input id="l_min" type="number" min="0" value="90"><select class="cur" data-cur="l_min"></select></div></label>
+        </div>
+        <div class="group-label">Taxas</div>
+        <div class="row2">
+          <label class="fld"><span>THC / CFS destino</span><div class="money"><input id="l_thc" type="number" min="0" value="45"><select class="cur" data-cur="l_thc"></select></div></label>
+          <label class="fld"><span>Desova (CFS)</span><div class="money"><input id="l_desova" type="number" min="0" value="60"><select class="cur" data-cur="l_desova"></select></div></label>
+        </div>
+        <div class="row2">
+          <label class="fld"><span>B/L fee + ISPS</span><div class="money"><input id="l_bl" type="number" min="0" value="80"><select class="cur" data-cur="l_bl"></select></div></label>
+          <label class="fld"><span>Despachante</span><div class="money"><input id="l_desp" type="number" min="0" value="350"><select class="cur" data-cur="l_desp"></select></div></label>
+        </div>
+      </div></div>
+
+      <!-- RODOVIÁRIO -->
+      <div class="card hide" id="calcRoad"><div class="card-h"><h3>Transporte Rodoviário</h3>
+        <select id="loadRoad" style="margin-left:auto;max-width:240px" onchange="loadTariffInto('road')"><option value="">Carregar do banco…</option></select></div><div class="card-b">
+        <div class="row3">
+          <label class="fld"><span>Tipo de veículo</span><select id="r_veic"><option>VUC</option><option>Truck</option><option selected>Carreta</option><option>Sider</option><option>Container Truck</option><option>Prancha</option></select></label>
+          <label class="fld"><span>Distância (km)</span><input id="r_km" type="number" min="0" value="350"></label>
+          <label class="fld"><span>Valor do veículo p/ seguro</span><div class="money"><input id="r_segbase" type="number" min="0" value="0"><select class="cur" data-cur="r_segbase"></select></div></label>
+        </div>
+        <div class="group-label">Frete & custos</div>
+        <div class="row2">
+          <label class="fld"><span>Frete base</span><div class="money"><input id="r_base" type="number" min="0" value="0"><select class="cur" data-cur="r_base"></select></div></label>
+          <label class="fld"><span>Valor por km</span><div class="money"><input id="r_vkm" type="number" min="0" step="0.01" value="6.50"><select class="cur" data-cur="r_vkm"></select></div></label>
+        </div>
+        <div class="row2">
+          <label class="fld"><span>Pedágio</span><div class="money"><input id="r_ped" type="number" min="0" value="180"><select class="cur" data-cur="r_ped"></select></div></label>
+          <label class="fld"><span>Valor da NF (base GRIS/Ad Val.)</span><div class="money"><input id="r_nf" type="number" min="0" value="50000"><select class="cur" data-cur="r_nf"></select></div></label>
+        </div>
+        <div class="row2">
+          <label class="fld"><span>GRIS (%)</span><input id="r_gris" type="number" min="0" step="0.01" value="0.10"></label>
+          <label class="fld"><span>Ad Valorem (%)</span><input id="r_adv" type="number" min="0" step="0.01" value="0.30"></label>
+        </div>
+        <div class="row3">
+          <label class="fld"><span>Escolta</span><div class="money"><input id="r_esc" type="number" min="0" value="0"><select class="cur" data-cur="r_esc"></select></div></label>
+          <label class="fld"><span>Horas paradas</span><input id="r_hrs" type="number" min="0" value="0"></label>
+          <label class="fld"><span>Valor hora parada</span><div class="money"><input id="r_vhr" type="number" min="0" value="80"><select class="cur" data-cur="r_vhr"></select></div></label>
+        </div>
+      </div></div>
+
+      <!-- SEGURO -->
+      <div class="card"><div class="card-h"><h3>Seguro Internacional</h3></div><div class="card-b">
+        <div class="toggle-line"><input type="checkbox" id="ins_on" checked><label for="ins_on" style="font-size:13px;cursor:pointer">Incluir seguro internacional</label></div>
+        <div id="insBox">
+          <div class="row2">
+            <label class="fld"><span>Valor da mercadoria</span><div class="money"><input id="ins_val" type="number" min="0" value="50000"><select class="cur" data-cur="ins_val"></select></div></label>
+            <label class="fld"><span>Taxa de seguro (%)</span><input id="ins_pct" type="number" min="0" step="0.01" value="0.35"></label>
+          </div>
+          <div class="row2">
+            <label class="fld"><span>Prêmio mínimo</span><div class="money"><input id="ins_min" type="number" min="0" value="50"><select class="cur" data-cur="ins_min"></select></div></label>
+            <label class="fld"><span>Acréscimo sobre base (%)</span><input id="ins_add" type="number" min="0" value="10"></label>
+          </div>
+          <p class="note">Base = (mercadoria + frete internacional) × (1 + acréscimo). Prêmio = máx(base × taxa%, mínimo).</p>
+        </div>
+      </div></div>
+    </section>
+
+    <!-- ====== MARGEM ====== -->
+    <section id="tab-margem" class="hide">
+      <div class="card"><div class="card-h"><h3>Formação de preço (Buy → Sell)</h3></div><div class="card-b">
+        <p class="eyebrow">Método</p>
+        <div class="seg" id="marginSeg"><button data-mm="markup" aria-pressed="true">Markup (sobre custo)</button><button data-mm="margin" aria-pressed="false">Margem (sobre venda)</button></div>
+        <div class="row2" style="margin-top:14px">
+          <label class="fld"><span id="lblMargin">Markup desejado (%)</span><input id="m_val" type="number" min="0" step="0.5" value="18"></label>
+          <label class="fld"><span>Margem mínima de política (%)</span><input id="m_floor" type="number" min="0" step="0.5" value="12"></label>
+        </div>
+        <p class="note" id="m_explain"></p>
+      </div></div>
+    </section>
+
+    <!-- ====== RESULTADO ====== -->
+    <section id="tab-resultado" class="hide">
+      <div class="pgrid">
+        <div class="card"><div class="card-h"><h3>Resumo de custos</h3></div><div class="card-b" id="res_breakdown"></div></div>
+        <div class="sticky">
+          <div class="res-head">
+            <p class="eyebrow">Preço de venda estimado (SELL)</p>
+            <div class="big" id="r_sellUSD">USD 0<small></small></div>
+            <div class="alt" id="r_sellBRL">R$ 0</div>
+          </div>
+          <div class="res-body">
+            <div id="r_lines"></div>
+            <div class="lineitem tot"><span class="lbl">Custo total (Buy)</span><span class="amt" id="r_buy">USD 0</span></div>
+            <div class="marginbox">
+              <div class="row"><span>Margem financeira</span><span class="v" id="r_mfin">USD 0</span></div>
+              <div class="row"><span>Margem %</span><span class="v" id="r_mpct">0%</span></div>
+              <div class="row"><span>Markup %</span><span class="v" id="r_mmk">0%</span></div>
+            </div>
+            <div class="warn hide" id="r_warn"></div>
+            <div class="kpis">
+              <div class="kpi"><div class="k">USD / kg</div><div class="v" id="k_kg">—</div></div>
+              <div class="kpi"><div class="k" id="k2l">USD / m³</div><div class="v" id="k2">—</div></div>
+              <div class="kpi"><div class="k" id="k3l">USD / cntr</div><div class="v" id="k3">—</div></div>
+              <div class="kpi"><div class="k">Margem</div><div class="v" id="k4">—</div></div>
+            </div>
+            <button class="btn" style="width:100%;margin-top:14px" onclick="saveQuote()">Salvar cotação no histórico</button>
+            <button class="btn ghost" style="width:100%;margin-top:8px" onclick="buildProposal();window.print();">Gerar proposta (PDF)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====== HISTÓRICO ====== -->
+    <section id="tab-historico" class="hide">
+      <div class="card"><div class="card-h"><h3>Histórico de cotações</h3></div><div class="card-b">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+          <button class="btn sm ghost" onclick="exportData('quotes')">Exportar histórico</button>
+          <label class="btn sm ghost" style="cursor:pointer">Importar histórico<input type="file" accept="application/json" style="display:none" onchange="importData('quotes',this)"></label>
+        </div>
+        <div class="scrollx"><table class="dt" id="histTable"></table></div>
+      </div></div>
+    </section>
+
+    </div>
+  </div>
+</div>
+
+<div class="proposal" id="proposal"></div>
+
+<script>
+/* =================== CONFIG DO TIME (preencha para sincronizar todo o time) ===================
+   Para todos verem a MESMA tabela de tarifas, câmbio e histórico, cole abaixo os 2 valores
+   do seu projeto Supabase (gratuito). Vazio = modo local (só este navegador).            */
+const SUPABASE_URL = "";        // ex.: https://abcdxyz.supabase.co
+const SUPABASE_ANON_KEY = "";   // chave "anon public"
+/* ============================================================================================ */
+const TEAM_MODE = !!(SUPABASE_URL && SUPABASE_ANON_KEY);
+let sb = null;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2));
+
+/* =================== LOCAL (rascunho + fallback) =================== */
+const mem = {};
+const DB = {
+  load(k,def){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):def; }catch(e){ return (k in mem)?mem[k]:def; } },
+  save(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ mem[k]=v; } }
+};
+
+/* =================== STATE =================== */
+const FXORDER=["USD","EUR","GBP","JPY","CNY","BRL"];
+let FX = DB.load("ffw_fx", {USD:5.50,EUR:6.00,GBP:7.00,JPY:0.037,CNY:0.76,BRL:1.00});
+let OP="IMP", MODAL="AIR", MM="markup", CARGO="GERAL";
+let tariffs = TEAM_MODE ? {air:[],sea:[],road:[]} : DB.load("ffw_tariffs", {air:[],sea:[],road:[]});
+let quotes  = TEAM_MODE ? [] : DB.load("ffw_quotes", []);
+
+/* =================== STORE (equipe = Supabase / solo = local) =================== */
+const Store = {
+  async init(){
+    if(!TEAM_MODE) return;
+    try{
+      await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2");
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      await this.loadAll();
+    }catch(e){ console.warn("Falha ao conectar Supabase — usando modo local.", e); }
+  },
+  async loadAll(){
+    if(!sb) return;
+    const {data:tf} = await sb.from("tariffs").select("*");
+    tariffs={air:[],sea:[],road:[]};
+    (tf||[]).forEach(r=>{ if(tariffs[r.type]) tariffs[r.type].push({id:r.id, ...r.data}); });
+    const {data:qz} = await sb.from("quotes").select("*").order("id",{ascending:false});
+    quotes=(qz||[]).map(r=>({id:r.id,data:r.created_at||new Date(Number(r.id)).toISOString(),cliente:r.cliente,produto:r.produto,op:r.op,modal:r.modal,incoterm:r.incoterm,rota:r.rota,buyUSD:Number(r.buy_usd),sellUSD:Number(r.sell_usd),sellBRL:Number(r.sell_brl),mpct:Number(r.mpct),snapshot:r.snapshot}));
+    const {data:st} = await sb.from("settings").select("value").eq("key","fx").maybeSingle();
+    if(st&&st.value) FX=st.value;
+  },
+  async upsertTariff(type,row){ DB.save("ffw_tariffs",tariffs); if(!sb)return; const {id,...data}=row; try{await sb.from("tariffs").upsert({id,type,data});}catch(e){console.warn(e);} },
+  async deleteTariff(id){ DB.save("ffw_tariffs",tariffs); if(!sb||!id)return; try{await sb.from("tariffs").delete().eq("id",id);}catch(e){console.warn(e);} },
+  async addQuote(q){ DB.save("ffw_quotes",quotes); if(!sb)return; try{await sb.from("quotes").insert({id:q.id,cliente:q.cliente,produto:q.produto,op:q.op,modal:q.modal,incoterm:q.incoterm,rota:q.rota,buy_usd:q.buyUSD,sell_usd:q.sellUSD,sell_brl:q.sellBRL,mpct:q.mpct,snapshot:q.snapshot});}catch(e){console.warn(e);} },
+  async removeQuote(id){ DB.save("ffw_quotes",quotes); if(!sb||!id)return; try{await sb.from("quotes").delete().eq("id",id);}catch(e){console.warn(e);} },
+  async saveFX(fx){ DB.save("ffw_fx",fx); if(!sb)return; try{await sb.from("settings").upsert({key:"fx",value:fx});}catch(e){console.warn(e);} }
+};
+
+/* =================== HELPERS =================== */
+const $=id=>document.getElementById(id);
+const num=id=>{const v=parseFloat($(id)?.value);return isNaN(v)?0:v;};
+const cur=id=>{const el=document.querySelector(`select[data-cur="${id}"]`);return el?el.value:"USD";};
+const toBRL=(a,c)=>a*(FX[c]||0);
+const usd=brl=>FX.USD?brl/FX.USD:0;
+const fmtUSD=v=>"USD "+v.toLocaleString("en-US",{maximumFractionDigits:0});
+const fmtBRL=v=>"R$ "+v.toLocaleString("pt-BR",{maximumFractionDigits:0});
+const moneyBRL=id=>toBRL(num(id),cur(id));
+
+/* =================== NAV =================== */
+const titles={dashboard:"Dashboard",operacao:"Operação & Rota",cambio:"Câmbio",tarifas:"Banco de Tarifas",calculo:"Cálculo",margem:"Margem Comercial",resultado:"Resultado / Proposta",historico:"Histórico"};
+function go(tab){
+  document.querySelectorAll("section[id^=tab-]").forEach(s=>s.classList.add("hide"));
+  $("tab-"+tab).classList.remove("hide");
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+  $("pageTitle").textContent=titles[tab];
+  $("side").classList.remove("open");
+  if(tab==="dashboard") renderDashboard();
+  if(tab==="historico") renderHistory();
+}
+document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
+$("menubtn").onclick=()=>$("side").classList.toggle("open");
+
+/* =================== FX =================== */
+function renderFX(){
+  const tb=$("fxBody");tb.innerHTML="";
+  FXORDER.forEach(c=>{
+    const u=FX.USD?(FX[c]/FX.USD):0;
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td class="ccy">${c}</td><td style="text-align:right"><input data-fx="${c}" type="number" step="0.0001" value="${FX[c]}" ${c==="BRL"?"disabled":""}></td><td style="text-align:right;font-family:var(--font-mono);color:var(--muted)" data-usd="${c}">${u.toFixed(c==="JPY"?4:3)}</td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll("input[data-fx]").forEach(inp=>inp.addEventListener("input",e=>{
+    FX[e.target.dataset.fx]=parseFloat(e.target.value)||0; Store.saveFX(FX); stampFX();
+    FXORDER.forEach(c=>{const cell=document.querySelector(`[data-usd="${c}"]`);if(cell)cell.textContent=(FX.USD?FX[c]/FX.USD:0).toFixed(c==="JPY"?4:3);});
+    recalc();
+  }));
+  stampFX();
+}
+function stampFX(){ $("fxStamp").textContent="Última atualização (manual): "+new Date().toLocaleString("pt-BR"); }
+function fillCurSelectors(){
+  document.querySelectorAll("select[data-cur]").forEach(sel=>{
+    if(sel.dataset.filled)return;
+    sel.innerHTML=FXORDER.map(c=>`<option ${c==="USD"?"selected":""}>${c}</option>`).join("");
+    sel.dataset.filled="1"; sel.addEventListener("change",recalc);
+  });
+}
+
+/* =================== INCOTERM =================== */
+const INCO={EXW:{origem:"C",frete:"C",seguro:"C",destino:"C"},FCA:{origem:"V",frete:"C",seguro:"C",destino:"C"},FOB:{origem:"V",frete:"C",seguro:"C",destino:"C"},CFR:{origem:"V",frete:"V",seguro:"C",destino:"C"},CIF:{origem:"V",frete:"V",seguro:"V",destino:"C"},DAP:{origem:"V",frete:"V",seguro:"V",destino:"C"},DDP:{origem:"V",frete:"V",seguro:"V",destino:"V"}};
+const LEGS=[["origem","Origem / desembaraço exportação"],["frete","Frete internacional"],["seguro","Seguro internacional"],["destino","Destino / desembaraço importação"]];
+function renderScope(){
+  const inc=$("f_incoterm").value, map=INCO[inc], ours=OP==="IMP"?"C":"V", tb=$("scopeBody");
+  tb.innerHTML=""; let inScope=[];
+  LEGS.forEach(([k,label])=>{const who=map[k],our=who===ours; if(our)inScope.push(label.split(" / ")[0].toLowerCase());
+    tb.innerHTML+=`<tr><td>${label}</td><td>${who==="V"?"Vendedor":"Comprador"}</td><td>${our?'<span class="tag cli">No escopo</span>':'<span class="tag out">Fora</span>'}</td></tr>`;});
+  $("scopeNote").innerHTML=`Seu cliente é o <strong>${OP==="IMP"?"importador (comprador)":"exportador (vendedor)"}</strong> em <strong>${inc}</strong> → foco em: <strong>${inScope.join(", ")||"—"}</strong>.`;
+}
+
+/* =================== CALC MODULES =================== */
+function calcAir(){
+  const f=num("a_fator")||6000,q=num("a_qtd")||1,real=num("a_peso");
+  const cub=(num("a_c")*num("a_l")*num("a_h")/f)*q, tar=Math.max(real,cub);
+  $("a_real").textContent=real.toFixed(1)+" kg"; $("a_cub").textContent=cub.toFixed(1)+" kg"; $("a_tarif").textContent=tar.toFixed(1)+" kg";
+  let fx="+45kg"; if(tar>=1000)fx="+1000kg";else if(tar>=500)fx="+500kg";else if(tar>=300)fx="+300kg";else if(tar>=100)fx="+100kg";else if(tar<45)fx="<45kg(min)";
+  $("a_faixa").textContent="· "+fx;
+  const base=Math.max(tar*moneyBRL("a_rate"),moneyBRL("a_min")), fsc=tar*moneyBRL("a_fsc"), sec=tar*moneyBRL("a_sec");
+  return {freteCore:base+fsc+sec, origem:moneyBRL("a_ho"), destino:moneyBRL("a_hd")+moneyBRL("a_term")+moneyBRL("a_apt"),
+    adicionais:moneyBRL("a_awb")+moneyBRL("a_desp"), weight:tar, cbm:0, cntr:0, wm:0};
+}
+function calcFCL(){
+  const q=num("s_qtd")||1, ocean=moneyBRL("s_ocean")*q;
+  const dias=Math.max(0,num("s_dias")-num("s_free")), demdet=dias*moneyBRL("s_diaria")*q;
+  return {freteCore:ocean+moneyBRL("s_baf")+moneyBRL("s_caf"),
+    origem:moneyBRL("s_thco")+moneyBRL("s_isps")+moneyBRL("s_seal"),
+    destino:moneyBRL("s_thcd")+demdet+moneyBRL("s_arm")+moneyBRL("s_termp"),
+    adicionais:moneyBRL("s_doc")+moneyBRL("s_insp"), weight:num("s_peso"), cbm:num("s_cbm"), cntr:q, wm:0};
+}
+function calcLCL(){
+  const ton=num("l_peso")/1000, cbm=num("l_cbm"), wm=Math.max(ton,cbm);
+  $("l_wm").textContent=wm.toFixed(2)+" t/m³";
+  const frete=Math.max(wm*moneyBRL("l_rate"),moneyBRL("l_min"));
+  return {freteCore:frete, origem:moneyBRL("l_bl"), destino:moneyBRL("l_thc")+moneyBRL("l_desova"),
+    adicionais:moneyBRL("l_desp"), weight:num("l_peso"), cbm:cbm, cntr:0, wm:wm};
+}
+function calcRoad(){
+  const frete=moneyBRL("r_base")+num("r_km")*moneyBRL("r_vkm")+moneyBRL("r_ped")
+    +moneyBRL("r_nf")*(num("r_gris")/100)+moneyBRL("r_nf")*(num("r_adv")/100)
+    +moneyBRL("r_esc")+num("r_hrs")*moneyBRL("r_vhr");
+  return frete;
+}
+function calcSpecial(freteCore){
+  let addFrete=0, addAdic=0;
+  if(CARGO==="DG"){ addAdic+=moneyBRL("dg_fee"); addFrete+=freteCore*(num("dg_pct")/100); }
+  else if(CARGO==="OVER"){ addAdic+=moneyBRL("ov_ica"); addFrete+=freteCore*(num("ov_pct")/100); }
+  else if(CARGO==="REEFER"){ addFrete+=freteCore*(num("rf_pct")/100); }
+  return {addFrete,addAdic};
+}
+function calcInsurance(freteBRL){
+  if(!$("ins_on").checked)return 0;
+  const base=(moneyBRL("ins_val")+freteBRL)*(1+num("ins_add")/100);
+  return Math.max(base*(num("ins_pct")/100), moneyBRL("ins_min"));
+}
+
+/* =================== RECALC =================== */
+function recalc(){
+  renderScope();
+  let c; if(MODAL==="AIR")c=calcAir(); else if(MODAL==="FCL")c=calcFCL(); else if(MODAL==="LCL")c=calcLCL();
+  else { c={freteCore:0,origem:0,destino:0,adicionais:0,weight:0,cbm:0,cntr:0,wm:0}; }
+  const sp=calcSpecial(c.freteCore);
+  const freteIntl=(MODAL==="ROAD")?0:(c.freteCore+sp.addFrete);
+  const road=(MODAL==="ROAD"||$("roadLeg").checked)?calcRoad():0;
+  const seguro=calcInsurance(freteIntl+road);
+  const buckets={
+    "Frete internacional":freteIntl,
+    "Taxas origem":c.origem,
+    "Taxas destino":c.destino,
+    "Serviços adicionais":c.adicionais+sp.addAdic,
+    "Transporte rodoviário":road,
+    "Seguro":seguro
+  };
+  const buyBRL=Object.values(buckets).reduce((a,b)=>a+b,0);
+  const mv=num("m_val")/100;
+  let sellBRL = MM==="markup" ? buyBRL*(1+mv) : (mv<1?buyBRL/(1-mv):buyBRL);
+  const mfin=sellBRL-buyBRL, mpct=sellBRL>0?mfin/sellBRL*100:0, mmk=buyBRL>0?mfin/buyBRL*100:0;
+
+  // render lines (results tab + sidebar mini)
+  let html=""; Object.entries(buckets).forEach(([k,v])=>{ if(v>0||k==="Seguro") html+=`<div class="lineitem"><span class="lbl">${k}</span><span class="amt">${fmtUSD(usd(v))}</span></div>`; });
+  $("r_lines").innerHTML=html;
+  $("res_breakdown").innerHTML=html+`<div class="lineitem tot"><span class="lbl">Custo total (Buy)</span><span class="amt">${fmtUSD(usd(buyBRL))}</span></div><div class="lineitem tot" style="border-top:0"><span class="lbl" style="color:var(--sell)">Venda (Sell)</span><span class="amt" style="color:var(--sell)">${fmtUSD(usd(sellBRL))}</span></div>`;
+  $("r_buy").textContent=fmtUSD(usd(buyBRL));
+  $("r_sellUSD").innerHTML=fmtUSD(usd(sellBRL))+"<small> sell</small>";
+  $("r_sellBRL").textContent=fmtBRL(sellBRL);
+  $("r_mfin").textContent=fmtUSD(usd(mfin));
+  $("r_mpct").textContent=mpct.toFixed(1)+"%"; $("r_mmk").textContent=mmk.toFixed(1)+"%";
+  $("mini_buy").textContent="Buy "+fmtUSD(usd(buyBRL));
+  $("mini_sell").innerHTML=fmtUSD(usd(sellBRL))+" <small>sell</small>";
+
+  const floor=num("m_floor"),w=$("r_warn");
+  if(mpct<floor){w.classList.remove("hide");w.textContent=`Margem (${mpct.toFixed(1)}%) abaixo da política mínima (${floor}%).`;}else w.classList.add("hide");
+
+  const sellU=usd(sellBRL);
+  $("k_kg").textContent=c.weight>0?(sellU/c.weight).toFixed(2):"—";
+  if(MODAL==="LCL"){ $("k2l").textContent="USD / m³";$("k3l").textContent="USD / W/M";
+    $("k2").textContent=c.cbm>0?(sellU/c.cbm).toFixed(2):"—"; $("k3").textContent=c.wm>0?(sellU/c.wm).toFixed(2):"—"; }
+  else if(MODAL==="ROAD"){ $("k2l").textContent="USD / km";$("k3l").textContent="—";
+    $("k2").textContent=num("r_km")>0?(sellU/num("r_km")).toFixed(2):"—"; $("k3").textContent="—"; }
+  else { $("k2l").textContent="USD / m³";$("k3l").textContent="USD / cntr";
+    $("k2").textContent=c.cbm>0?(sellU/c.cbm).toFixed(2):"—"; $("k3").textContent=c.cntr>0?(sellU/c.cntr).toLocaleString("en-US",{maximumFractionDigits:0}):"—"; }
+  $("k4").textContent=mpct.toFixed(1)+"%";
+
+  window.__last={buckets,buyBRL,sellBRL,mfin,mpct,mmk,c,modal:MODAL};
+  autosave();
+}
+
+/* =================== TARIFF DB =================== */
+const SCHEMA={
+  air:[["companhia","Companhia"],["origem","Origem"],["destino","Destino"],["faixa","Faixa"],["moeda","Moeda"],["rateKg","USD/kg",1],["minCharge","Min",1],["fsc","FSC/kg",1],["sec","Sec/kg",1],["vigIni","Vig.ini"],["vigFim","Vig.fim"],["fornecedor","Fornecedor"]],
+  sea:[["armador","Armador"],["origem","Origem"],["destino","Destino"],["tipo","Tipo"],["equip","Equip."],["moeda","Moeda"],["freight","Frete",1],["thco","THCo",1],["thcd","THCd",1],["baf","BAF",1],["caf","CAF",1],["isps","ISPS",1],["doc","Doc",1],["seal","Seal",1],["vigIni","Vig.ini"],["vigFim","Vig.fim"],["fornecedor","Fornecedor"]],
+  road:[["origem","Origem"],["destino","Destino"],["veiculo","Veículo"],["moeda","Moeda"],["base","Frete base",1],["vkm","R$/km",1],["pedagio","Pedágio",1],["gris","GRIS%",1],["adv","AdVal%",1],["vigIni","Vig.ini"],["vigFim","Vig.fim"],["fornecedor","Fornecedor"]]
+};
+function renderTariffs(){
+  ["air","sea","road"].forEach(type=>{
+    const t=$( type==="air"?"tbAir":type==="sea"?"tbSea":"tbRoad");
+    const cols=SCHEMA[type];
+    let h="<thead><tr>"+cols.map(c=>`<th>${c[1]}</th>`).join("")+"<th></th></tr></thead><tbody>";
+    tariffs[type].forEach((row,i)=>{
+      h+="<tr>"+cols.map(c=>{
+        const val=row[c[0]]??""; const t2=c[2]?'type="number" step="0.01"':'type="text"';
+        return `<td><input ${t2} class="${c[2]?'num':''}" value="${val}" data-tt="${type}" data-ti="${i}" data-tk="${c[0]}" style="min-width:${c[2]?70:90}px"></td>`;
+      }).join("")+`<td><button class="rowdel" onclick="delTariff('${type}',${i})">×</button></td></tr>`;
+    });
+    h+="</tbody>"; t.innerHTML=h;
+  });
+  document.querySelectorAll("[data-tt]").forEach(inp=>inp.addEventListener("input",e=>{
+    const {tt,ti,tk}=e.target.dataset; tariffs[tt][ti][tk]=e.target.value; Store.upsertTariff(tt,tariffs[tt][ti]); refreshTariffPickers();
+  }));
+  refreshTariffPickers();
+}
+function addTariff(type){
+  const blank={id:uid()}; SCHEMA[type].forEach(c=>blank[c[0]]=c[0]==="moeda"?"USD":"");
+  tariffs[type].push(blank); Store.upsertTariff(type,blank); renderTariffs();
+}
+function delTariff(type,i){ const row=tariffs[type][i]; tariffs[type].splice(i,1); Store.deleteTariff(row&&row.id); renderTariffs(); }
+function seedExamples(){
+  const air=[
+    {companhia:"LATAM Cargo",origem:"PVG",destino:"GRU",faixa:"+300kg",moeda:"USD",rateKg:"3.20",minCharge:"180",fsc:"0.85",sec:"0.18",vigIni:"2026-06-01",vigFim:"2026-06-30",fornecedor:"Agente Ásia"},
+    {companhia:"Emirates SkyCargo",origem:"DXB",destino:"GRU",faixa:"+500kg",moeda:"USD",rateKg:"2.95",minCharge:"200",fsc:"0.90",sec:"0.20",vigIni:"2026-06-01",vigFim:"2026-06-30",fornecedor:"Emirates"}
+  ];
+  const sea=[
+    {armador:"Maersk",origem:"CNSHA",destino:"BRSSZ",tipo:"FCL",equip:"Dry 40'",moeda:"USD",freight:"2400",thco:"180",thcd:"850",baf:"320",caf:"0",isps:"35",doc:"120",seal:"15",vigIni:"2026-06-01",vigFim:"2026-06-30",fornecedor:"Maersk"},
+    {armador:"CMA CGM",origem:"CNSHA",destino:"BRSSZ",tipo:"LCL",equip:"LCL",moeda:"USD",freight:"55",thco:"",thcd:"45",baf:"",caf:"",isps:"",doc:"80",seal:"",vigIni:"2026-06-01",vigFim:"2026-06-30",fornecedor:"Co-loader X"}
+  ];
+  const road=[
+    {origem:"Santos",destino:"São Paulo",veiculo:"Carreta",moeda:"BRL",base:"1200",vkm:"6.50",pedagio:"180",gris:"0.10",adv:"0.30",vigIni:"2026-06-01",vigFim:"2026-12-31",fornecedor:"Transportadora Y"}
+  ];
+  air.forEach(r=>{r.id=uid();tariffs.air.push(r);Store.upsertTariff("air",r);});
+  sea.forEach(r=>{r.id=uid();tariffs.sea.push(r);Store.upsertTariff("sea",r);});
+  road.forEach(r=>{r.id=uid();tariffs.road.push(r);Store.upsertTariff("road",r);});
+  renderTariffs();
+}
+function refreshTariffPickers(){
+  const air=tariffs.air.map((r,i)=>`<option value="${i}">${r.companhia||"?"} · ${r.origem||"?"}→${r.destino||"?"} · ${r.faixa||""}</option>`).join("");
+  $("loadAir").innerHTML='<option value="">Carregar do banco…</option>'+air;
+  const sea=tariffs.sea.map((r,i)=>`<option value="${i}">${r.armador||"?"} · ${r.origem||"?"}→${r.destino||"?"} · ${r.equip||r.tipo||""}</option>`).join("");
+  $("loadFcl").innerHTML='<option value="">Carregar do banco…</option>'+sea;
+  $("loadLcl").innerHTML='<option value="">Carregar do banco…</option>'+sea;
+  const road=tariffs.road.map((r,i)=>`<option value="${i}">${r.origem||"?"}→${r.destino||"?"} · ${r.veiculo||""}</option>`).join("");
+  $("loadRoad").innerHTML='<option value="">Carregar do banco…</option>'+road;
+}
+function setCur(id,c){ const s=document.querySelector(`select[data-cur="${id}"]`); if(s&&c){s.value=c;} }
+function loadTariffInto(which){
+  if(which==="air"){const r=tariffs.air[$("loadAir").value];if(!r)return;
+    if(r.rateKg)$("a_rate").value=r.rateKg; if(r.minCharge)$("a_min").value=r.minCharge;
+    if(r.fsc)$("a_fsc").value=r.fsc; if(r.sec)$("a_sec").value=r.sec;
+    ["a_rate","a_min","a_fsc","a_sec"].forEach(id=>setCur(id,r.moeda));}
+  if(which==="fcl"){const r=tariffs.sea[$("loadFcl").value];if(!r)return;
+    if(r.freight)$("s_ocean").value=r.freight; if(r.thco)$("s_thco").value=r.thco; if(r.thcd)$("s_thcd").value=r.thcd;
+    if(r.baf)$("s_baf").value=r.baf; if(r.caf)$("s_caf").value=r.caf; if(r.isps)$("s_isps").value=r.isps;
+    if(r.doc)$("s_doc").value=r.doc; if(r.seal)$("s_seal").value=r.seal; if(r.equip)$("s_tipo").value=r.equip;
+    ["s_ocean","s_thco","s_thcd","s_baf","s_caf","s_isps","s_doc","s_seal"].forEach(id=>setCur(id,r.moeda));}
+  if(which==="lcl"){const r=tariffs.sea[$("loadLcl").value];if(!r)return;
+    if(r.freight)$("l_rate").value=r.freight; setCur("l_rate",r.moeda);}
+  if(which==="road"){const r=tariffs.road[$("loadRoad").value];if(!r)return;
+    if(r.base)$("r_base").value=r.base; if(r.vkm)$("r_vkm").value=r.vkm; if(r.pedagio)$("r_ped").value=r.pedagio;
+    if(r.gris)$("r_gris").value=r.gris; if(r.adv)$("r_adv").value=r.adv; if(r.veiculo)$("r_veic").value=r.veiculo;
+    ["r_base","r_vkm","r_ped"].forEach(id=>setCur(id,r.moeda));}
+  recalc();
+}
+
+/* =================== FORM SERIALIZE (autosave + quotes) =================== */
+function serialize(){
+  const o={op:OP,modal:MODAL,mm:MM,cargo:CARGO,fields:{}};
+  document.querySelectorAll("input[id],select[id]").forEach(el=>{
+    if(el.dataset.fx)return;
+    o.fields[el.id]= el.type==="checkbox"?el.checked:el.value;
+  });
+  document.querySelectorAll("select[data-cur]").forEach(s=>o.fields["cur__"+s.dataset.cur]=s.value);
+  return o;
+}
+function restore(o){
+  if(!o)return;
+  setOp(o.op||"IMP"); setModal(o.modal||"AIR"); setMM(o.mm||"markup"); setCargo(o.cargo||"GERAL");
+  Object.entries(o.fields||{}).forEach(([k,v])=>{
+    if(k.startsWith("cur__")){const s=document.querySelector(`select[data-cur="${k.slice(5)}"]`);if(s)s.value=v;return;}
+    const el=$(k); if(!el)return; if(el.type==="checkbox")el.checked=v; else el.value=v;
+  });
+  $("dgBox").classList.toggle("hide",CARGO!=="DG");
+  $("overBox").classList.toggle("hide",CARGO!=="OVER");
+  $("reeferBox").classList.toggle("hide",CARGO!=="REEFER");
+  setModal(MODAL); recalc();
+}
+function autosave(){ DB.save("ffw_draft", serialize()); }
+
+/* =================== QUOTES / HISTORY =================== */
+function saveQuote(){
+  const d=window.__last; if(!d)return;
+  const q={ id:Date.now(), data:new Date().toISOString(),
+    cliente:$("f_cliente").value||"—", produto:$("f_produto").value||"—",
+    op:OP, modal:MODAL, incoterm:$("f_incoterm").value,
+    rota:`${$("f_locO").value||$("f_cidO").value||"?"}→${$("f_locD").value||$("f_cidD").value||"?"}`,
+    buyUSD:usd(d.buyBRL), sellUSD:usd(d.sellBRL), sellBRL:d.sellBRL, mpct:d.mpct,
+    snapshot:serialize() };
+  quotes.unshift(q); Store.addQuote(q);
+  alert("Cotação salva no histórico ✓"); renderHistory(); renderDashboard();
+}
+function renderHistory(){
+  const t=$("histTable");
+  if(!quotes.length){ t.innerHTML='<tbody><tr><td class="empty">Nenhuma cotação salva ainda. Gere uma estimativa e clique em “Salvar cotação no histórico”.</td></tr></tbody>'; return; }
+  let h="<thead><tr><th>Data</th><th>Cliente</th><th>Op</th><th>Modal</th><th>Inco</th><th>Rota</th><th>Buy</th><th>Sell</th><th>Marg%</th><th></th></tr></thead><tbody>";
+  quotes.forEach((q,i)=>{ h+=`<tr>
+    <td>${new Date(q.data).toLocaleDateString("pt-BR")}</td><td>${q.cliente}</td><td>${q.op}</td><td>${q.modal}</td><td>${q.incoterm}</td><td>${q.rota}</td>
+    <td class="num">${fmtUSD(q.buyUSD)}</td><td class="num" style="color:var(--sell)">${fmtUSD(q.sellUSD)}</td><td class="num">${q.mpct.toFixed(1)}%</td>
+    <td><button class="btn sm ghost" onclick="reopenQuote(${i})">abrir</button> <button class="rowdel" onclick="delQuote(${i})">×</button></td></tr>`; });
+  h+="</tbody>"; t.innerHTML=h;
+}
+function reopenQuote(i){ restore(quotes[i].snapshot); go("resultado"); }
+function delQuote(i){ const q=quotes[i]; quotes.splice(i,1); Store.removeQuote(q&&q.id); renderHistory(); renderDashboard(); }
+
+/* =================== DASHBOARD =================== */
+function renderDashboard(){
+  const n=quotes.length, totSell=quotes.reduce((a,q)=>a+q.sellUSD,0);
+  const avgM=n?quotes.reduce((a,q)=>a+q.mpct,0)/n:0;
+  const totMargin=quotes.reduce((a,q)=>a+(q.sellUSD-q.buyUSD),0);
+  $("dashStats").innerHTML=`
+    <div class="stat"><div class="k">Cotações</div><div class="v">${n}</div></div>
+    <div class="stat"><div class="k">Venda total</div><div class="v" style="font-size:20px">${fmtUSD(totSell)}</div></div>
+    <div class="stat"><div class="k">Margem média</div><div class="v">${avgM.toFixed(1)}%</div></div>
+    <div class="stat"><div class="k">Margem financeira</div><div class="v" style="font-size:20px;color:var(--sell)">${fmtUSD(totMargin)}</div></div>`;
+  const byM={}; quotes.forEach(q=>byM[q.modal]=(byM[q.modal]||0)+1);
+  const max=Math.max(1,...Object.values(byM));
+  const names={AIR:"Aéreo",FCL:"Marítimo FCL",LCL:"Marítimo LCL",ROAD:"Rodoviário"};
+  $("dashByModal").innerHTML = n? Object.entries(byM).map(([m,v])=>`<div class="bar"><span class="lab">${names[m]||m}</span><span class="track"><span class="fillb" style="width:${v/max*100}%"></span></span><span class="val">${v}</span></div>`).join("") : '<div class="empty">Sem dados ainda.</div>';
+  $("dashRecent").innerHTML = n? `<div class="scrollx"><table class="dt"><thead><tr><th>Data</th><th>Cliente</th><th>Modal</th><th>Sell</th><th>Marg%</th></tr></thead><tbody>${quotes.slice(0,6).map(q=>`<tr><td>${new Date(q.data).toLocaleDateString("pt-BR")}</td><td>${q.cliente}</td><td>${q.modal}</td><td class="num" style="color:var(--sell)">${fmtUSD(q.sellUSD)}</td><td class="num">${q.mpct.toFixed(1)}%</td></tr>`).join("")}</tbody></table></div>` : '<div class="empty">Nenhuma cotação salva. Vá em Operação → Cálculo → Resultado para criar a primeira.</div>';
+}
+
+/* =================== EXPORT / IMPORT =================== */
+function exportData(kind){
+  const data = kind==="tariffs"?tariffs:quotes;
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download=`ffw_${kind}_${new Date().toISOString().slice(0,10)}.json`; a.click();
+}
+function importData(kind,input){
+  const file=input.files[0]; if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ const d=JSON.parse(r.result);
+    if(kind==="tariffs"){ tariffs=Object.assign({air:[],sea:[],road:[]},d);
+      ["air","sea","road"].forEach(t=>(tariffs[t]||[]).forEach(row=>{ if(!row.id)row.id=uid(); Store.upsertTariff(t,row); }));
+      DB.save("ffw_tariffs",tariffs); renderTariffs(); }
+    else { quotes=Array.isArray(d)?d:quotes; quotes.forEach(q=>{ if(!q.id)q.id=Date.now()+Math.floor(Math.random()*1000); Store.addQuote(q); }); DB.save("ffw_quotes",quotes); renderHistory(); renderDashboard(); }
+    alert("Importado ✓");
+  }catch(e){ alert("Arquivo inválido."); } };
+  r.readAsText(file); input.value="";
+}
+
+/* =================== PROPOSAL =================== */
+function buildProposal(){
+  const d=window.__last; if(!d)return; const g=id=>$(id)?.value||"—";
+  const inc=$("f_incoterm").value, modalTxt={AIR:"Aéreo",FCL:"Marítimo FCL",LCL:"Marítimo LCL",ROAD:"Rodoviário"}[MODAL];
+  const opTxt=OP==="IMP"?"Importação":"Exportação";
+  const row=(k,v)=>`<tr><td style="padding:6px 0;color:#16324F">${k}</td><td style="padding:6px 0;text-align:right;font-family:monospace">${fmtUSD(usd(v))}</td><td style="padding:6px 0;text-align:right;font-family:monospace;color:#5c6b7a">${fmtBRL(v)}</td></tr>`;
+  let lines=""; Object.entries(d.buckets).forEach(([k,v])=>{ if(v>0||k==="Seguro")lines+=row(k,v); });
+  const c=d.c, sellU=usd(d.sellBRL);
+  let kpis=`USD/kg: <b>${c.weight>0?(sellU/c.weight).toFixed(2):"—"}</b>`;
+  if(MODAL!=="ROAD"&&c.cbm>0)kpis+=` · USD/m³: <b>${(sellU/c.cbm).toFixed(2)}</b>`;
+  if((MODAL==="FCL")&&c.cntr>0)kpis+=` · USD/cntr: <b>${(sellU/c.cntr).toLocaleString("en-US",{maximumFractionDigits:0})}</b>`;
+  $("proposal").innerHTML=`<div style="max-width:760px;margin:0 auto;padding:30px;font-family:sans-serif;color:#0B1F33">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #E8A33D;padding-bottom:12px">
+      <div><div style="font-size:22px;font-weight:700;letter-spacing:.1em">PRICING FFW</div><div style="font-size:11px;letter-spacing:.2em;color:#5c6b7a;text-transform:uppercase">Proforma de estimativa comercial</div></div>
+      <div style="text-align:right;font-size:11px;color:#5c6b7a">${new Date().toLocaleDateString("pt-BR")}<br>Ref. ${Date.now().toString().slice(-6)}</div></div>
+    <table style="width:100%;margin-top:16px;font-size:13px;border-collapse:collapse">
+      <tr><td style="padding:3px 0;color:#5c6b7a;width:120px">Cliente</td><td style="font-weight:600">${g("f_cliente")}</td><td style="padding:3px 0;color:#5c6b7a;width:90px">Operação</td><td>${opTxt} · ${modalTxt}</td></tr>
+      <tr><td style="padding:3px 0;color:#5c6b7a">Produto</td><td>${g("f_produto")}</td><td style="padding:3px 0;color:#5c6b7a">Incoterm</td><td><b>${inc}</b></td></tr>
+      <tr><td style="padding:3px 0;color:#5c6b7a">Origem</td><td>${g("f_cidO")}, ${g("f_paisO")} (${g("f_locO")})</td><td style="padding:3px 0;color:#5c6b7a">Destino</td><td>${g("f_cidD")}, ${g("f_paisD")} (${g("f_locD")})</td></tr></table>
+    <table style="width:100%;margin-top:18px;border-collapse:collapse;font-size:13px"><thead><tr style="border-bottom:1px solid #0B1F33"><th style="text-align:left;padding:6px 0;font-size:10px;letter-spacing:.1em;color:#5c6b7a">DESCRIÇÃO</th><th style="text-align:right;padding:6px 0;font-size:10px;color:#5c6b7a">USD</th><th style="text-align:right;padding:6px 0;font-size:10px;color:#5c6b7a">BRL</th></tr></thead><tbody>${lines}</tbody></table>
+    <table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:8px;border-top:2px solid #0B1F33">
+      <tr><td style="padding:8px 0;font-weight:700;text-transform:uppercase;font-size:12px">Custo total (Buy)</td><td style="text-align:right;font-family:monospace;font-weight:600">${fmtUSD(usd(d.buyBRL))}</td><td style="text-align:right;font-family:monospace;color:#5c6b7a">${fmtBRL(d.buyBRL)}</td></tr>
+      <tr><td style="padding:8px 0;font-weight:700;text-transform:uppercase;font-size:12px;color:#1F7A6B">Preço de venda (Sell)</td><td style="text-align:right;font-family:monospace;font-weight:700;color:#1F7A6B;font-size:16px">${fmtUSD(sellU)}</td><td style="text-align:right;font-family:monospace;color:#1F7A6B">${fmtBRL(d.sellBRL)}</td></tr></table>
+    <div style="margin-top:8px;font-size:12px;color:#5c6b7a">Margem: ${d.mpct.toFixed(1)}% · ${kpis}</div>
+    <div style="margin-top:18px;padding:10px 12px;background:#fff8ec;border:1px solid #E8A33D;font-size:11px;color:#16324F">Estimativa comercial preliminar — não constitui cotação oficial. Tarifas sujeitas a confirmação de espaço, vigência e câmbio do dia. Demurrage/detention estimados.</div></div>`;
+}
+
+/* =================== TOGGLES =================== */
+function setOp(op){OP=op;document.querySelectorAll("#opSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.op===op));}
+function setModal(m){MODAL=m;document.querySelectorAll("#modalSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.modal===m));
+  $("calcAir").classList.toggle("hide",m!=="AIR"); $("calcFCL").classList.toggle("hide",m!=="FCL");
+  $("calcLCL").classList.toggle("hide",m!=="LCL"); $("calcRoad").classList.toggle("hide",!(m==="ROAD"||$("roadLeg").checked));}
+function setMM(mm){MM=mm;document.querySelectorAll("#marginSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mm===mm));
+  $("lblMargin").textContent=mm==="markup"?"Markup desejado (%)":"Margem desejada (%)";
+  $("m_explain").textContent=mm==="markup"?"Markup: Sell = Buy × (1 + %). O % incide sobre o custo.":"Margem: Sell = Buy ÷ (1 − %). O % é a fatia do preço de venda que é lucro.";}
+function setCargo(c){CARGO=c;document.querySelectorAll("#cargoSeg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.cargo===c));
+  $("dgBox").classList.toggle("hide",c!=="DG");$("overBox").classList.toggle("hide",c!=="OVER");$("reeferBox").classList.toggle("hide",c!=="REEFER");}
+
+document.querySelectorAll("#opSeg button").forEach(b=>b.onclick=()=>{setOp(b.dataset.op);recalc();});
+document.querySelectorAll("#modalSeg button").forEach(b=>b.onclick=()=>{setModal(b.dataset.modal);recalc();});
+document.querySelectorAll("#marginSeg button").forEach(b=>b.onclick=()=>{setMM(b.dataset.mm);recalc();});
+document.querySelectorAll("#cargoSeg button").forEach(b=>b.onclick=()=>{setCargo(b.dataset.cargo);recalc();});
+$("roadLeg").addEventListener("change",()=>{setModal(MODAL);recalc();});
+$("f_incoterm").addEventListener("change",recalc);
+document.addEventListener("input",e=>{ if(e.target.matches("input,select")&&!e.target.dataset.fx&&!e.target.dataset.tt) recalc(); });
+
+/* =================== INIT =================== */
+function setStatus(){
+  const el=$("connStatus"); if(!el)return;
+  if(TEAM_MODE && sb){ el.textContent="● Banco do time conectado"; el.style.color="#1F7A6B"; }
+  else if(TEAM_MODE){ el.textContent="● Sem conexão — modo local"; el.style.color="#b23a2e"; }
+  else { el.textContent="● Modo local (só este navegador)"; el.style.color="#5c6b7a"; }
+}
+async function boot(){
+  await Store.init();
+  fillCurSelectors(); renderFX(); renderTariffs();
+  setMM("markup"); setCargo("GERAL"); setModal("AIR"); setOp("IMP");
+  const draft=DB.load("ffw_draft",null);
+  if(draft) restore(draft); else recalc();
+  renderDashboard(); go("dashboard"); setStatus();
+}
+boot();
+</script>
+</body>
+</html>
